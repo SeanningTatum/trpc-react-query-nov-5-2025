@@ -3,143 +3,277 @@ import {
   CodeSurferColumns,
   Step,
 } from "code-surfer";
-import { github, vsDark } from "@code-surfer/themes";
+import { github, vsDark, nightOwl } from "@code-surfer/themes";
 
-export const theme = vsDark;
+export const theme = nightOwl;
 
-# Hello 👋
+# Introduction to tRPC
 
-You are using [MDX Deck](https://github.com/jxnblk/mdx-deck) and [Code Surfer](https://codesurfer.pomb.us)
+Move fast, break nothing.
+
+---
+
+# Going back to the past...
+
+Remember when we used Redux for state management?
 
 ---
 
 <CodeSurfer>
 
-```js title="This is a title" subtitle="and this a subtitle"
-function lorem(ipsum, dolor = 1) {
-  const sit = ipsum == null ? 0 : ipsum.sit;
-  dolor = sit - amet(dolor);
-  return sit
-    ? consectetur(ipsum, 0, dolor < 0 ? 0 : dolor)
-    : [];
+```js title="Step 1: Define action types" subtitle="Just to share state between two components..."
+// actions/userActions.js
+export const SET_USER = 'SET_USER';
+export const UPDATE_USER = 'UPDATE_USER';
+```
+
+```js title="Step 2: Create action creators"
+// actions/userActions.js
+export const SET_USER = 'SET_USER';
+export const UPDATE_USER = 'UPDATE_USER';
+
+export function setUser(user) {
+  return {
+    type: SET_USER,
+    payload: user
+  };
 }
 
-function incididunt(ipsum, ut = 1) {
-  ut = labore.et(amet(ut), 0);
-  const sit = ipsum == null ? 0 : ipsum.sit;
-
-  if (!sit || ut < 1) {
-    return [];
-  }
-
-  let dolore = 0;
-  let magna = 0;
-  const aliqua = new eiusmod(labore.ut(sit / ut));
-
-  while (dolore < sit) {
-    aliqua[magna++] = consectetur(
-      ipsum,
-      dolore,
-      (dolore += ut)
-    );
-  }
-
-  return aliqua;
+export function updateUser(user) {
+  return {
+    type: UPDATE_USER,
+    payload: user
+  };
 }
 ```
 
-```js
-function lorem(ipsum, dolor = 1) {
-  const sit = ipsum == null ? 0 : ipsum.sit;
-  dolor = sit - amet(dolor);
-  return sit
-    ? consectetur(ipsum, 0, dolor < 0 ? 0 : dolor)
-    : [];
-}
+```js title="Step 3: Build the reducer"
+// reducers/userReducer.js
+import { SET_USER, UPDATE_USER } from '../actions/userActions';
 
-function adipiscing(...elit) {
-  if (!elit.sit) {
-    return [];
+const initialState = {
+  user: null
+};
+
+export const userReducer = (state = initialState, action) => {
+  switch (action.type) {
+    case SET_USER:
+      return {
+        ...state,
+        user: action.payload
+      };
+    case UPDATE_USER:
+      return {
+        ...state,
+        user: { ...state.user, ...action.payload }
+      };
+    default:
+      return state;
   }
+};
+```
 
-  const sed = elit[0];
-  return eiusmod.tempor(sed) ? sed : [sed];
-}
+```js title="Step 4: Configure the store"
+// store.js
+import { createStore, combineReducers } from 'redux';
+import { userReducer } from './reducers/userReducer';
 
-function incididunt(ipsum, ut = 1) {
-  ut = labore.et(amet(ut), 0);
-  const sit = ipsum == null ? 0 : ipsum.sit;
+const rootReducer = combineReducers({
+  user: userReducer
+});
 
-  if (!sit || ut < 1) {
-    return [];
-  }
+export const store = createStore(rootReducer);
+```
 
-  let dolore = 0;
-  let magna = 0;
-  const aliqua = new eiusmod(labore.ut(sit / ut));
+```js title="Step 5: Wrap your app with Provider"
+// App.js
+import { Provider } from 'react-redux';
+import { store } from './store';
+import ComponentA from './ComponentA';
+import ComponentB from './ComponentB';
 
-  while (dolore < sit) {
-    aliqua[magna++] = consectetur(
-      ipsum,
-      dolore,
-      (dolore += ut)
-    );
-  }
-
-  return aliqua;
+function App() {
+  return (
+    <Provider store={store}>
+      <div>
+        <ComponentA />
+        <ComponentB />
+      </div>
+    </Provider>
+  );
 }
 ```
 
-```diff 1[10:14],2[15:19],3[22:27],10:12
+```js title="Step 6: Connect ComponentA"
+// ComponentA.js
+import { connect } from 'react-redux';
+import { setUser } from './actions/userActions';
 
+function ComponentA({ user, setUser }) {
+  const handleClick = () => {
+    setUser({ name: 'John', email: 'john@example.com' });
+  };
+  
+  return <button onClick={handleClick}>Set User</button>;
+}
+
+function mapStateToProps(state) {
+  return {
+    user: state.user.user
+  };
+}
+
+const mapDispatchToProps = {
+  setUser
+};
+
+export default connect(mapStateToProps, mapDispatchToProps)(ComponentA);
+```
+
+```js title="Step 7: Connect ComponentB" subtitle="All this... just to share some state 😅"
+// ComponentB.js
+import { connect } from 'react-redux';
+
+function ComponentB({ user }) {
+  return (
+    <div>
+      {user ? (
+        <p>Welcome, {user.name}!</p>
+      ) : (
+        <p>No user set</p>
+      )}
+    </div>
+  );
+}
+
+function mapStateToProps(state) {
+  return {
+    user: state.user.user
+  };
+}
+
+export default connect(mapStateToProps)(ComponentB);
+```
+
+```js title="Step 8: Look at ALL this code! 😱" subtitle="7 files, 130+ lines... just to share state between 2 components"
+// actions/userActions.js
+export const SET_USER = 'SET_USER';
+export const UPDATE_USER = 'UPDATE_USER';
+export function setUser(user) { return { type: SET_USER, payload: user }; }
+export function updateUser(user) { return { type: UPDATE_USER, payload: user }; }
+
+// reducers/userReducer.js
+import { SET_USER, UPDATE_USER } from '../actions/userActions';
+const initialState = { user: null };
+export const userReducer = (state = initialState, action) => {
+  switch (action.type) {
+    case SET_USER: return { ...state, user: action.payload };
+    case UPDATE_USER: return { ...state, user: { ...state.user, ...action.payload } };
+    default: return state;
+  }
+};
+
+// store.js
+import { createStore, combineReducers } from 'redux';
+import { userReducer } from './reducers/userReducer';
+const rootReducer = combineReducers({ user: userReducer });
+export const store = createStore(rootReducer);
+
+// App.js
+import { Provider } from 'react-redux';
+import { store } from './store';
+function App() {
+  return <Provider store={store}><ComponentA /><ComponentB /></Provider>;
+}
+
+// ComponentA.js
+import { connect } from 'react-redux';
+import { setUser } from './actions/userActions';
+function ComponentA({ setUser }) {
+  return <button onClick={() => setUser({ name: 'John' })}>Set User</button>;
+}
+export default connect(null, { setUser })(ComponentA);
+
+// ComponentB.js
+import { connect } from 'react-redux';
+function ComponentB({ user }) {
+  return <div>{user ? <p>Welcome, {user.name}!</p> : <p>No user set</p>}</div>;
+}
+export default connect((state) => ({ user: state.user.user }))(ComponentB);
 ```
 
 </CodeSurfer>
 
 ---
 
-<CodeSurferColumns themes={[vsDark, github]}>
+# Something better...
+
+Modern tools like **Zustand** simplified state management dramatically
+
+---
+
+<CodeSurferColumns themes={[nightOwl, nightOwl]}>
 
 <Step>
 
-```js
-const magna = aliqua => aliqua.ut((enim, ad) => enim, 0);
-```
+```js title="Redux (Old Way)" subtitle="Lots of boilerplate"
+// actions/userActions.js
+export const SET_USER = 'SET_USER';
 
-```js
-const minim = (ad, enim) => dolore.magna(ad / enim);
-```
+export function setUser(user) {
+  return {
+    type: SET_USER,
+    payload: user
+  };
+}
 
-</Step>
+// reducers/userReducer.js
+import { SET_USER } from '../actions/userActions';
 
-<Step>
-
-```js
-const lorem = (ipsum, dolor, sit) => {
-  const amet = dolor - ipsum;
-  return consectetur.adipiscing(
-    {
-      elit: sed.eiusmod(sit - dolor) / amet + 2,
-    },
-    (tempor, incididunt) => ipsum + amet * incididunt
-  );
+const initialState = {
+  user: null
 };
 
-const magna = aliqua => aliqua.ut((enim, ad) => enim, 0);
+export const userReducer = (state = initialState, action) => {
+  switch (action.type) {
+    case SET_USER:
+      return { ...state, user: action.payload };
+    default:
+      return state;
+  }
+};
 ```
 
-```js
-const minim = (ad, enim) => dolore.magna(ad / enim);
+```js title="Zustand (New Way)" subtitle="Simple and elegant ✨"
+// store/userStore.js
+import { create } from 'zustand';
 
-const sed = (eiusmod, tempor, incididunt) => {
-  const ut = tempor - eiusmod;
-  return labore.et(
-    {
-      amet: dolore.magna(incididunt - tempor) / ut + 2,
-    },
-    (aliqua, elit) => eiusmod + ut * elit
+const useUserStore = create((set) => ({
+  user: null,
+  setUser: (user) => set({ user }),
+}));
+
+// ComponentA.js
+function ComponentA() {
+  const setUser = useUserStore((state) => state.setUser);
+  
+  const handleClick = () => {
+    setUser({ name: 'John', email: 'john@example.com' });
+  };
+  
+  return <button onClick={handleClick}>Set User</button>;
+}
+
+// ComponentB.js
+function ComponentB() {
+  const user = useUserStore((state) => state.user);
+  
+  return (
+    <div>
+      {user ? <p>Welcome, {user.name}!</p> : <p>No user set</p>}
+    </div>
   );
-};
+}
 ```
 
 </Step>
@@ -148,5 +282,1446 @@ const sed = (eiusmod, tempor, incididunt) => {
 
 ---
 
-docs:  
-[codesurfer.pomb.us](https://codesurfer.pomb.us)
+# But what about async data? 🤔
+
+Most state in modern apps comes from **server data**
+
+---
+
+# The Manual Approach 😫
+
+Using useState + useEffect for every API call
+
+---
+
+<CodeSurfer>
+
+```ts title="Fetching data the hard way" subtitle="So much boilerplate for one API call..."
+// components/UserProfile.tsx
+import { useState, useEffect } from 'react';
+
+function UserProfile({ userId }: { userId: string }) {
+  const [user, setUser] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
+  
+  useEffect(() => {
+    setIsLoading(true);
+    fetch(`/api/users/${userId}`)
+      .then(res => res.json())
+      .then(data => {
+        setUser(data);
+        setIsLoading(false);
+      })
+      .catch(err => {
+        setError(err);
+        setIsLoading(false);
+      });
+  }, [userId]);
+  
+  if (isLoading) return <div>Loading...</div>;
+  if (error) return <div>Error: {error.message}</div>;
+  
+  return <h1>{user.name}</h1>;
+}
+```
+
+```ts title="What about caching?" subtitle="Need to implement it yourself 😅" 8:22
+// components/UserProfile.tsx
+import { useState, useEffect } from 'react';
+
+function UserProfile({ userId }: { userId: string }) {
+  const [user, setUser] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
+  
+  useEffect(() => {
+    // Check cache first?
+    const cached = localStorage.getItem(`user-${userId}`);
+    if (cached) {
+      setUser(JSON.parse(cached));
+      setIsLoading(false);
+      return;
+    }
+    
+    // Otherwise fetch...
+    setIsLoading(true);
+    fetch(`/api/users/${userId}`)
+      .then(res => res.json())
+      .then(data => {
+        setUser(data);
+        localStorage.setItem(`user-${userId}`, JSON.stringify(data));
+        setIsLoading(false);
+      })
+      .catch(err => {
+        setError(err);
+        setIsLoading(false);
+      });
+  }, [userId]);
+  
+  if (isLoading) return <div>Loading...</div>;
+  if (error) return <div>Error: {error.message}</div>;
+  
+  return <h1>{user.name}</h1>;
+}
+```
+
+```ts title="What about refetching?" subtitle="And invalidation? And background updates? 🤯"
+// This gets complex FAST
+// - Refetch on window focus?
+// - Retry failed requests?
+// - Dedupe simultaneous requests?
+// - Stale-while-revalidate?
+// - Optimistic updates?
+// - Request cancellation?
+// - Polling?
+// - Pagination?
+
+// You'd need hundreds of lines of code! 😱
+```
+
+</CodeSurfer>
+
+---
+
+# Enter: React Query 💪
+
+A powerful library for managing server state
+
+---
+
+<CodeSurfer>
+
+```ts title="React Query to the rescue!" subtitle="Clean, simple, powerful ✨"
+import { useQuery } from '@tanstack/react-query';
+
+function UserProfile({ userId }: { userId: string }) {
+  const { data: user, isLoading, error } = useQuery({
+    queryKey: ['user', userId],
+    queryFn: async () => {
+      const res = await fetch(`/api/users/${userId}`);
+      return res.json();
+    },
+  });
+  
+  if (isLoading) return <div>Loading...</div>;
+  if (error) return <div>Error!</div>;
+  
+  return <h1>{user.name}</h1>;
+}
+```
+
+```ts title="Automatic caching" subtitle="Out of the box! 🎉" 4:5
+import { useQuery } from '@tanstack/react-query';
+
+function UserProfile({ userId }: { userId: string }) {
+  const { data: user, isLoading, error } = useQuery({
+    queryKey: ['user', userId], // ✨ Automatic cache key
+    queryFn: async () => {
+      const res = await fetch(`/api/users/${userId}`);
+      return res.json();
+    },
+  });
+  
+  if (isLoading) return <div>Loading...</div>;
+  if (error) return <div>Error!</div>;
+  
+  return <h1>{user.name}</h1>;
+}
+```
+
+```ts title="Automatic refetching" subtitle="On window focus, reconnect, and more!"
+import { useQuery } from '@tanstack/react-query';
+
+function UserProfile({ userId }: { userId: string }) {
+  const { data: user, isLoading, error } = useQuery({
+    queryKey: ['user', userId],
+    queryFn: async () => {
+      const res = await fetch(`/api/users/${userId}`);
+      return res.json();
+    },
+    refetchOnWindowFocus: true, // ✨ Smart refetching
+    refetchOnReconnect: true,
+    staleTime: 5000,
+  });
+  
+  if (isLoading) return <div>Loading...</div>;
+  if (error) return <div>Error!</div>;
+  
+  return <h1>{user.name}</h1>;
+}
+```
+
+```ts title="Easy mutations and invalidation" subtitle="Update data and refresh related queries"
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+
+function UserProfile({ userId }: { userId: string }) {
+  const queryClient = useQueryClient();
+  
+  const { data: user } = useQuery({
+    queryKey: ['user', userId],
+    queryFn: async () => {
+      const res = await fetch(`/api/users/${userId}`);
+      return res.json();
+    },
+  });
+  
+  const updateUser = useMutation({
+    mutationFn: async (newData) => {
+      const res = await fetch(`/api/users/${userId}`, {
+        method: 'PUT',
+        body: JSON.stringify(newData),
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      // ✨ Invalidate and refetch!
+      queryClient.invalidateQueries({ queryKey: ['user', userId] });
+    },
+  });
+  
+  return <h1>{user?.name}</h1>;
+}
+```
+
+</CodeSurfer>
+
+---
+
+# React Query Benefits 🎯
+
+- ✅ **Automatic caching** - No manual cache management
+- ✅ **Smart refetching** - Keep data fresh automatically
+- ✅ **Loading & error states** - Built-in state management
+- ✅ **Request deduplication** - Multiple components, one request
+- ✅ **Mutations & invalidation** - Easy data updates
+
+---
+
+# But we still have a problem... 😰
+
+React Query doesn't solve **type-safety**
+
+---
+
+<CodeSurfer>
+
+```ts title="The Problem: Still no type safety!" subtitle="We have no guarantees about the response shape"
+// hooks/useUser.ts
+import { useQuery } from '@tanstack/react-query';
+
+function useUser(id: string) {
+  return useQuery({
+    queryKey: ['user', id],
+    queryFn: async () => {
+      const res = await fetch(`/api/users/${id}`);
+      return res.json(); // ⚠️ What type is this? Who knows!
+    },
+  });
+}
+
+// components/UserProfile.tsx
+function UserProfile({ userId }: { userId: string }) {
+  const { data: user } = useUser(userId);
+  
+  // 💥 This could crash at runtime if the API changes!
+  return <h1>{user.name}</h1>;
+}
+```
+
+```ts title="Even with TypeScript interfaces..." subtitle="Nothing guarantees the API matches our types!" 2:8,15:17
+// types/user.ts
+interface User {
+  id: string;
+  name: string;
+  email: string;
+}
+
+// hooks/useUser.ts
+function useUser(id: string) {
+  return useQuery<User>({
+    queryKey: ['user', id],
+    queryFn: async () => {
+      const res = await fetch(`/api/users/${id}`);
+      const data = await res.json();
+      return data; // 🤥 We're just lying to TypeScript!
+    },
+  });
+}
+
+// What if the backend changes and returns:
+// { id: 123, fullName: "John", emailAddress: "john@example.com" }
+// TypeScript won't catch this! 💥
+```
+
+```ts title="Manual query keys are error-prone" subtitle="Easy to make typos and mistakes"
+// hooks/useUser.ts
+export function useUser(id: string) {
+  return useQuery({
+    queryKey: ['user', id],  // 🔑 Defined here
+    queryFn: async () => {
+      const res = await fetch(`/api/users/${id}`);
+      return res.json();
+    },
+  });
+}
+
+// hooks/useUpdateUser.ts
+export function useUpdateUser() {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async (data) => {
+      const res = await fetch(`/api/users/${data.id}`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      });
+      return res.json();
+    },
+    onSuccess: (_, variables) => {
+      // ❌ Typo! Should be 'user' not 'users'
+      queryClient.invalidateQueries({ queryKey: ['users', variables.id] });
+    },
+  });
+}
+```
+
+```ts title="The Risks" subtitle="Runtime errors waiting to happen..."
+// ❌ Backend changes a field name
+{ id: "1", fullName: "John" }  // We expect 'name'
+
+// ❌ Backend changes a field type  
+{ id: 123, name: "John" }  // We expect id as string
+
+// ❌ Backend adds required authentication
+{ error: "Unauthorized" }  // We expect user object
+
+// ❌ Backend changes the endpoint structure
+{ data: { user: {...} } }  // We expect user at top level
+
+// ❌ Wrong query key
+queryClient.invalidateQueries({ queryKey: ['users', id] })  // Should be 'user'
+
+// React Query can't help us here! 😢
+```
+
+</CodeSurfer>
+
+---
+
+# Move fast, break nothing.
+Move our errors from runtime to compile time.
+
+---
+
+# Introducing tRPC 🚀
+
+End-to-end typesafe APIs made easy
+
+---
+
+# What is tRPC?
+
+- **Type-safe** API calls from client to server
+- **No code generation** - types are inferred automatically
+- **Full-stack TypeScript** - share types between frontend and backend
+- **Catches errors at compile time** instead of runtime
+
+---
+
+# Step 1: Build the Server
+
+Let's create a tRPC router
+
+---
+
+<CodeSurfer>
+
+```ts title="Import tRPC" subtitle="Start by importing the tRPC package"
+import { initTRPC } from "@trpc/server";
+```
+
+```ts title="Add input validation" subtitle="Use Zod for runtime type validation"
+import { initTRPC } from "@trpc/server";
+import { z } from "zod";
+```
+
+```ts title="Initialize tRPC" subtitle="Create your tRPC instance"
+import { initTRPC } from "@trpc/server";
+import { z } from "zod";
+
+const t = initTRPC.create();
+```
+
+```ts title="Create a router" subtitle="Define your API endpoints"
+import { initTRPC } from "@trpc/server";
+import { z } from "zod";
+
+const t = initTRPC.create();
+
+export const appRouter = t.router({
+  
+});
+```
+
+```ts title="Add a procedure" subtitle="Define your first endpoint"
+import { initTRPC } from "@trpc/server";
+import { z } from "zod";
+
+const t = initTRPC.create();
+
+export const appRouter = t.router({
+  greeting: t.procedure
+});
+```
+
+```ts title="Add input validation" subtitle="Define what inputs this endpoint accepts"
+import { initTRPC } from "@trpc/server";
+import { z } from "zod";
+
+const t = initTRPC.create();
+
+export const appRouter = t.router({
+  greeting: t.procedure
+    .input(
+      z.object({
+        name: z.string().optional(),
+      })
+    )
+});
+```
+
+```ts title="Add the query handler" subtitle="Implement the endpoint logic"
+import { initTRPC } from "@trpc/server";
+import { z } from "zod";
+
+const t = initTRPC.create();
+
+export const appRouter = t.router({
+  greeting: t.procedure
+    .input(
+      z.object({
+        name: z.string().optional(),
+      })
+    )
+    .query(({ input }) => {
+      return {
+        msg: `Hello ${input.name ?? "World"}`,
+      };
+    }),
+});
+```
+
+```ts title="Export the router type" subtitle="This is the magic! ✨" 18
+import { initTRPC } from "@trpc/server";
+import { z } from "zod";
+
+const t = initTRPC.create();
+
+export const appRouter = t.router({
+  greeting: t.procedure
+    .input(
+      z.object({
+        name: z.string().optional(),
+      })
+    )
+    .query(({ input }) => {
+      return {
+        msg: `Hello ${input.name ?? "World"}`,
+      };
+    }),
+});
+
+export type AppRouter = typeof appRouter;
+```
+
+</CodeSurfer>
+
+---
+
+# Step 2: Build the Client
+
+Now let's use our API with full type safety
+
+---
+
+<CodeSurfer>
+
+```ts title="Import tRPC client" subtitle="Start by importing the client utilities"
+import { createTRPCProxyClient, httpBatchLink } from "@trpc/client";
+```
+
+```ts title="Import the router type" subtitle="This gives us full type safety!" 2
+import { createTRPCProxyClient, httpBatchLink } from "@trpc/client";
+import type { AppRouter } from "./server";
+```
+
+```ts title="Create the client" subtitle="Configure the connection to your server"
+import { createTRPCProxyClient, httpBatchLink } from "@trpc/client";
+import type { AppRouter } from "./server";
+
+const client = createTRPCProxyClient<AppRouter>({
+  links: [
+    httpBatchLink({
+      url: "http://localhost:3000",
+    }),
+  ],
+});
+```
+
+```ts title="Make a type-safe call" subtitle="Call your API with full autocomplete"
+import { createTRPCProxyClient, httpBatchLink } from "@trpc/client";
+import type { AppRouter } from "./server";
+
+const client = createTRPCProxyClient<AppRouter>({
+  links: [
+    httpBatchLink({
+      url: "http://localhost:3000",
+    }),
+  ],
+});
+
+async function main() {
+  const res = await client.greeting.query({
+    name: "John",
+  });
+}
+```
+
+```ts title="TypeScript knows the response!" subtitle="Full type inference on the result" 13:16
+import { createTRPCProxyClient, httpBatchLink } from "@trpc/client";
+import type { AppRouter } from "./server";
+
+const client = createTRPCProxyClient<AppRouter>({
+  links: [
+    httpBatchLink({
+      url: "http://localhost:3000",
+    }),
+  ],
+});
+
+async function main() {
+  const res = await client.greeting.query({
+    name: "John",
+  });
+  // res.msg is fully typed as string!
+  console.log(res.msg);
+}
+```
+
+```ts title="Errors caught at compile time!" subtitle="Wrong property name? TypeScript will catch it! ❌" 13:14
+import { createTRPCProxyClient, httpBatchLink } from "@trpc/client";
+import type { AppRouter } from "./server";
+
+const client = createTRPCProxyClient<AppRouter>({
+  links: [
+    httpBatchLink({
+      url: "http://localhost:3000",
+    }),
+  ],
+});
+
+async function main() {
+  const res = await client.greeting.query({
+    msg: "John",  // ❌ TypeScript Error: 'msg' doesn't exist!
+  });
+  
+  console.log(res.msg);
+}
+```
+
+</CodeSurfer>
+
+---
+
+# Putting It All Together
+
+Server and client side by side
+
+---
+
+<CodeSurferColumns themes={[nightOwl, nightOwl]}>
+
+<Step>
+
+```ts title="Server" subtitle="server.ts"
+import { initTRPC } from "@trpc/server";
+import { z } from "zod";
+
+const t = initTRPC.create();
+
+export const appRouter = t.router({
+  greeting: t.procedure
+    .input(
+      z.object({
+        name: z.string().optional(),
+      })
+    )
+    .query(({ input }) => {
+      return {
+        msg: `Hello ${input.name ?? "World"}`,
+      };
+    }),
+});
+
+export type AppRouter = typeof appRouter;
+```
+
+```ts title="Client" subtitle="client.ts"
+import { createTRPCProxyClient, httpBatchLink } from "@trpc/client";
+import type { AppRouter } from "./server";
+
+const client = createTRPCProxyClient<AppRouter>({
+  links: [
+    httpBatchLink({
+      url: "http://localhost:3000",
+    }),
+  ],
+});
+
+async function main() {
+  const res = await client.greeting.query({
+    name: "John",
+  });
+  
+  console.log(res.msg);
+}
+
+main();
+```
+
+</Step>
+
+<Step>
+
+```ts title="Server" subtitle="Export the type" 20
+import { initTRPC } from "@trpc/server";
+import { z } from "zod";
+
+const t = initTRPC.create();
+
+export const appRouter = t.router({
+  greeting: t.procedure
+    .input(
+      z.object({
+        name: z.string().optional(),
+      })
+    )
+    .query(({ input }) => {
+      return {
+        msg: `Hello ${input.name ?? "World"}`,
+      };
+    }),
+});
+
+export type AppRouter = typeof appRouter;
+```
+
+```ts title="Client" subtitle="Import the type" 2
+import { createTRPCProxyClient, httpBatchLink } from "@trpc/client";
+import type { AppRouter } from "./server";
+
+const client = createTRPCProxyClient<AppRouter>({
+  links: [
+    httpBatchLink({
+      url: "http://localhost:3000",
+    }),
+  ],
+});
+
+async function main() {
+  const res = await client.greeting.query({
+    name: "John",
+  });
+  
+  console.log(res.msg);
+}
+
+main();
+```
+
+</Step>
+
+<Step>
+
+```ts title="Server" subtitle="Define input schema" 8:11
+import { initTRPC } from "@trpc/server";
+import { z } from "zod";
+
+const t = initTRPC.create();
+
+export const appRouter = t.router({
+  greeting: t.procedure
+    .input(
+      z.object({
+        name: z.string().optional(),
+      })
+    )
+    .query(({ input }) => {
+      return {
+        msg: `Hello ${input.name ?? "World"}`,
+      };
+    }),
+});
+
+export type AppRouter = typeof appRouter;
+```
+
+```ts title="Client" subtitle="Client knows the input type!" 12:14
+import { createTRPCProxyClient, httpBatchLink } from "@trpc/client";
+import type { AppRouter } from "./server";
+
+const client = createTRPCProxyClient<AppRouter>({
+  links: [
+    httpBatchLink({
+      url: "http://localhost:3000",
+    }),
+  ],
+});
+
+async function main() {
+  const res = await client.greeting.query({
+    name: "John",  // ✅ Typed as { name?: string }
+  });
+  
+  console.log(res.msg);
+}
+
+main();
+```
+
+</Step>
+
+<Step>
+
+```ts title="Server" subtitle="Define return type" 13:16
+import { initTRPC } from "@trpc/server";
+import { z } from "zod";
+
+const t = initTRPC.create();
+
+export const appRouter = t.router({
+  greeting: t.procedure
+    .input(
+      z.object({
+        name: z.string().optional(),
+      })
+    )
+    .query(({ input }) => {
+      return {
+        msg: `Hello ${input.name ?? "World"}`,
+      };
+    }),
+});
+
+export type AppRouter = typeof appRouter;
+```
+
+```ts title="Client" subtitle="Client knows the return type!" 12:17
+import { createTRPCProxyClient, httpBatchLink } from "@trpc/client";
+import type { AppRouter } from "./server";
+
+const client = createTRPCProxyClient<AppRouter>({
+  links: [
+    httpBatchLink({
+      url: "http://localhost:3000",
+    }),
+  ],
+});
+
+async function main() {
+  const res = await client.greeting.query({
+    name: "John",
+  });
+  // ✅ res is typed as { msg: string }
+  console.log(res.msg);
+}
+
+main();
+```
+
+</Step>
+
+</CodeSurferColumns>
+
+---
+
+# But wait... 🤔
+
+How does tRPC tie together with server-side frameworks
+
+like **React Router** / **Remix** / **Next.js**?
+
+---
+
+# The Challenge
+
+React Router and Remix have:
+- **Server loaders** - fetch data on the server
+- **Client navigation** - fetch data on the client
+- Need seamless transitions between both
+
+---
+
+# Enter: tRPC + React Query 💪
+
+The perfect combination for full-stack frameworks
+
+---
+
+<CodeSurfer>
+
+```ts title="Step 1: Setup tRPC with React Query" subtitle="Create your client utilities"
+// app/utils/api.ts
+import { createTRPCReact } from '@trpc/react-query';
+import type { AppRouter } from '~/server/router';
+
+export const api = createTRPCReact<AppRouter>();
+```
+
+```ts title="Step 2: Wrap your app" subtitle="Add the providers"
+// app/root.tsx
+import { api } from '~/utils/api';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { httpBatchLink } from '@trpc/client';
+
+export default function App() {
+  const [queryClient] = useState(() => new QueryClient());
+  const [trpcClient] = useState(() =>
+    api.createClient({
+      links: [
+        httpBatchLink({
+          url: 'http://localhost:3000/api/trpc',
+        }),
+      ],
+    })
+  );
+
+  return (
+    <api.Provider client={trpcClient} queryClient={queryClient}>
+      <QueryClientProvider client={queryClient}>
+        {/* Your app here */}
+      </QueryClientProvider>
+    </api.Provider>
+  );
+}
+```
+
+```ts title="Step 3: Call tRPC on the Server" subtitle="Use it in your loaders"
+// app/routes/users.tsx
+export async function loader({ context }: Route.LoaderArgs) {
+  // Call tRPC on the server through context
+  const users = await context.trpc.user.getUsers();
+  
+  return { users };
+}
+
+export default function UsersPage() {
+  const { users } = useLoaderData<typeof loader>();
+  
+  return (
+    <div>
+      {users.map(user => (
+        <div key={user.id}>{user.name}</div>
+      ))}
+    </div>
+  );
+}
+```
+
+```ts title="Step 4: Call tRPC on the Client" subtitle="Where the magic happens! ✨"
+// app/routes/users.tsx
+import { api } from '~/utils/api';
+
+export async function loader({ context }: Route.LoaderArgs) {
+  const users = await context.trpc.user.getUsers();
+  return { users };
+}
+
+export default function UsersPage() {
+  // 🎯 Same procedure, but now with React Query hooks!
+  const { data: users } = api.user.getUsers.useQuery();
+  
+  return (
+    <div>
+      {users?.map(user => (
+        <div key={user.id}>{user.name}</div>
+      ))}
+    </div>
+  );
+}
+```
+
+```ts title="The Magic" subtitle="Same API, server and client! 🪄" 5,6,11,13
+// app/routes/users.tsx
+import { api } from '~/utils/api';
+
+export async function loader({ context }: Route.LoaderArgs) {
+  // Server: context.trpc.user.getUsers()
+  const users = await context.trpc.user.getUsers();
+  return { users };
+}
+
+export default function UsersPage() {
+  // Client: api.user.getUsers.useQuery()
+  // Same procedure name: user.getUsers
+  const { data: users } = api.user.getUsers.useQuery();
+  
+  return (
+    <div>
+      {users?.map(user => (
+        <div key={user.id}>{user.name}</div>
+      ))}
+    </div>
+  );
+}
+```
+
+</CodeSurfer>
+
+---
+
+# What About Query Keys? 🔑
+
+Where'd they go? 
+
+---
+
+<CodeSurfer>
+
+```ts title="The Old Way" subtitle="Manual query keys everywhere 😫"
+// hooks/useUser.ts
+import { useQuery } from '@tanstack/react-query';
+
+export function useUser(id: string) {
+  return useQuery({
+    queryKey: ['user', id],
+    queryFn: async () => {
+      const res = await fetch(`/api/users/${id}`);
+      return res.json();
+    },
+  });
+}
+```
+
+```ts title="Query keys spread across files" subtitle="Easy to make mistakes"
+// hooks/useUser.ts
+export function useUser(id: string) {
+  return useQuery({
+    queryKey: ['user', id],  // 🔑 Defined here
+    queryFn: async () => {
+      const res = await fetch(`/api/users/${id}`);
+      return res.json();
+    },
+  });
+}
+
+// hooks/useUpdateUser.ts
+export function useUpdateUser() {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async (data) => {
+      const res = await fetch(`/api/users/${data.id}`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      });
+      return res.json();
+    },
+    onSuccess: (_, variables) => {
+      // 🔑 Must manually match the key from above!
+      queryClient.invalidateQueries({ queryKey: ['user', variables.id] });
+    },
+  });
+}
+```
+
+```ts title="What if the key is wrong?" subtitle="No type safety! 💥" 25,26
+// hooks/useUser.ts
+export function useUser(id: string) {
+  return useQuery({
+    queryKey: ['user', id],  // 🔑 Key: ['user', id]
+    queryFn: async () => {
+      const res = await fetch(`/api/users/${id}`);
+      return res.json();
+    },
+  });
+}
+
+// hooks/useUpdateUser.ts
+export function useUpdateUser() {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async (data) => {
+      const res = await fetch(`/api/users/${data.id}`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      });
+      return res.json();
+    },
+    onSuccess: (_, variables) => {
+      // ❌ Typo! Cache won't invalidate!
+      queryClient.invalidateQueries({ queryKey: ['users', variables.id] });
+    },
+  });
+}
+```
+
+```ts title="Constants help, but..." subtitle="Still manual and error-prone"
+// constants/queryKeys.ts
+export const QUERY_KEYS = {
+  user: (id: string) => ['user', id],
+  users: () => ['users'],
+  posts: (userId: string) => ['posts', userId],
+  // ... hundreds more
+};
+
+// hooks/useUser.ts
+import { QUERY_KEYS } from '~/constants/queryKeys';
+
+export function useUser(id: string) {
+  return useQuery({
+    queryKey: QUERY_KEYS.user(id),
+    queryFn: async () => {
+      const res = await fetch(`/api/users/${id}`);
+      return res.json();
+    },
+  });
+}
+
+// hooks/useUpdateUser.ts
+export function useUpdateUser() {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async (data) => {/* ... */},
+    onSuccess: (_, variables) => {
+      // Still need to remember to use the right key!
+      queryClient.invalidateQueries({ 
+        queryKey: QUERY_KEYS.user(variables.id) 
+      });
+    },
+  });
+}
+```
+
+</CodeSurfer>
+
+---
+
+# With tRPC + React Query 🎯
+
+Query keys are managed automatically!
+
+---
+
+<CodeSurfer>
+
+```ts title="tRPC handles query keys" subtitle="No manual key management needed ✨"
+import { api } from '~/utils/api';
+
+// Query: get all users
+const { data: users } = api.user.getUsers.useQuery();
+
+// Mutation: delete a user
+const deleteUser = api.user.deleteUser.useMutation();
+
+// Query keys are automatically generated! No manual management! ✨
+```
+
+```ts title="Type-safe and automatic" subtitle="The query key matches your procedure structure"
+import { api } from '~/utils/api';
+
+// Query: get all users
+const { data: users } = api.user.getUsers.useQuery();
+// Internally: ['user', 'getUsers']
+
+// Mutation: delete a user
+const deleteUser = api.user.deleteUser.useMutation();
+// Internally: ['user', 'deleteUser']
+```
+
+```ts title="tRPC knows your entire API structure" subtitle="Type-safe, automatic, consistent! 🎉" 3:6,8:11
+// Server defines the structure
+export const appRouter = t.router({
+  user: t.router({
+    getUsers: t.procedure.query(/*...*/),
+    deleteUser: t.procedure.input(z.string()).mutation(/*...*/),
+  }),
+});
+```
+
+</CodeSurfer>
+
+---
+
+# Real-World Example 🚀
+
+Define once, use everywhere - with cache invalidation
+
+---
+
+<CodeSurferColumns themes={[nightOwl, nightOwl]}>
+
+<Step>
+
+```ts title="Server" subtitle="Start from scratch"
+// server/router.ts
+```
+
+```ts title="Client" subtitle="Start from scratch"
+// components/UserItem.tsx
+```
+
+</Step>
+
+<Step>
+
+```ts title="Server" subtitle="Step 1: Create the router" 1:9
+// server/router.ts
+import { initTRPC } from '@trpc/server';
+import { z } from 'zod';
+
+const t = initTRPC.create();
+
+export const appRouter = t.router({
+  user: t.router({
+  }),
+});
+
+export type AppRouter = typeof appRouter;
+```
+
+```ts title="Client" subtitle="Step 1: Set up imports"
+// components/UserItem.tsx
+```
+
+</Step>
+
+<Step>
+
+```ts title="Server" subtitle="Step 2: Define getUsers and deleteUser" 8:17
+// server/router.ts
+import { initTRPC } from '@trpc/server';
+import { z } from 'zod';
+
+const t = initTRPC.create();
+
+export const appRouter = t.router({
+  user: t.router({
+    getUsers: t.procedure.query(async () => {
+      return await db.user.findMany();
+    }),
+    
+    deleteUser: t.procedure
+      .input(z.string())
+      .mutation(async ({ input: userId }) => {
+        await db.user.delete({ where: { id: userId } });
+        return { success: true };
+      }),
+  }),
+});
+
+export type AppRouter = typeof appRouter;
+```
+
+```ts title="Client" subtitle="Step 2: Fetch users and set up mutation" 1:11
+// components/UserItem.tsx
+import { api } from '~/utils/api';
+
+function UserItem(props: { user: User }) {
+  // Fetch users with type-safe query
+  const { data: users } = api.user.getUsers.useQuery();
+  
+  // Set up delete mutation
+  const deleteUserMutation = api.user.deleteUser.useMutation();
+  
+  return <div>{/* ... */}</div>;
+}
+```
+
+</Step>
+
+<Step>
+
+```ts title="Server" subtitle="Step 3: deleteUser executes on server" 12:17
+// server/router.ts
+import { initTRPC } from '@trpc/server';
+import { z } from 'zod';
+
+const t = initTRPC.create();
+
+export const appRouter = t.router({
+  user: t.router({
+    getUsers: t.procedure.query(async () => {
+      return await db.user.findMany();
+    }),
+    
+    deleteUser: t.procedure
+      .input(z.string())
+      .mutation(async ({ input: userId }) => {
+        await db.user.delete({ where: { id: userId } });
+        return { success: true };
+      }),
+  }),
+});
+
+export type AppRouter = typeof appRouter;
+```
+
+```ts title="Client" subtitle="Step 3: Call the mutation" 9:14
+// components/UserItem.tsx
+import { api } from '~/utils/api';
+
+function UserItem(props: { user: User }) {
+  const { data: users } = api.user.getUsers.useQuery();
+  
+  const deleteUserMutation = api.user.deleteUser.useMutation();
+  
+  const handleDelete = async () => {
+    // Call the server mutation
+    await deleteUserMutation.mutateAsync(props.user.id);
+  };
+  
+  return <button onClick={handleDelete}>Delete</button>;
+}
+```
+
+</Step>
+
+<Step>
+
+```ts title="Server" subtitle="Step 4: getUsers automatically refetched! ✨" 8:11
+// server/router.ts
+import { initTRPC } from '@trpc/server';
+import { z } from 'zod';
+
+const t = initTRPC.create();
+
+export const appRouter = t.router({
+  user: t.router({
+    getUsers: t.procedure.query(async () => {
+      // This will be called again after invalidation!
+      return await db.user.findMany();
+    }),
+    
+    deleteUser: t.procedure
+      .input(z.string())
+      .mutation(async ({ input: userId }) => {
+        await db.user.delete({ where: { id: userId } });
+        return { success: true };
+      }),
+  }),
+});
+
+export type AppRouter = typeof appRouter;
+```
+
+```ts title="Client" subtitle="Step 4: Invalidate on success - list refetches! 🔄" 4:11
+// components/UserItem.tsx
+import { api } from '~/utils/api';
+
+function UserItem(props: { user: User }) {
+  const utils = api.useUtils();
+  const { data: users } = api.user.getUsers.useQuery();
+  
+  const deleteUserMutation = api.user.deleteUser.useMutation({
+    onSuccess: () => {
+      // Invalidate getUsers - list automatically refetches!
+      void utils.user.getUsers.invalidate();
+    },
+  });
+  
+  const handleDelete = async () => {
+    await deleteUserMutation.mutateAsync(props.user.id);
+  };
+  
+  return <button onClick={handleDelete}>Delete</button>;
+}
+```
+
+</Step>
+
+</CodeSurferColumns>
+
+---
+
+# Works Everywhere 📦
+
+Same types, same procedures, different platforms
+
+(even in your monorepo)
+
+
+
+
+---
+
+# The Structure
+
+- **apps/** - Your applications (admin, expo, server, docs)
+- **packages/** - Shared packages including **trpc** router
+- **tooling/** - Shared configuration
+
+---
+
+<CodeSurferColumns themes={[vsDark, vsDark, vsDark]}>
+
+<Step>
+
+```ts title="Expo (Mobile)" subtitle="apps/expo"
+// apps/expo/src/utils/api.tsx
+import { createTRPCReact } from '@trpc/react-query';
+import type { AppRouter } from '@/server';
+
+export const api = createTRPCReact<AppRouter>();
+
+// Use in mobile components
+function MobileUserList() {
+  const { data: users } = api.user.getUsers.useQuery();
+  
+  return (
+    <View>
+      {users?.map(user => (
+        <Text key={user.id}>{user.name}</Text>
+      ))}
+    </View>
+  );
+}
+```
+
+```ts title="React Router Client" subtitle="apps/admin (Browser)"
+// apps/admin/app/utils/api.ts
+import { createTRPCReact } from '@trpc/react-query';
+import type { AppRouter } from '@/server';
+
+export const api = createTRPCReact<AppRouter>();
+
+// Use in web components
+function WebUserList() {
+  const { data: users } = api.user.getUsers.useQuery();
+  
+  return (
+    <div>
+      {users?.map(user => (
+        <div key={user.id}>{user.name}</div>
+      ))}
+    </div>
+  );
+}
+```
+
+```ts title="React Router Server" subtitle="apps/admin (Server Loader)"
+// apps/admin/app/routes/users.tsx
+import { createCaller } from '@/server';
+
+export async function loader({ context }: Route.LoaderArgs) {
+  // Call tRPC on the server
+  const users = await context.trpc.user.getUsers();
+  
+  return { users };
+}
+
+export default function UsersPage() {
+  const { users } = useLoaderData<typeof loader>();
+  
+  return (
+    <div>
+      {users.map(user => (
+        <div key={user.id}>{user.name}</div>
+      ))}
+    </div>
+  );
+}
+```
+
+</Step>
+
+<Step>
+
+```ts title="Expo (Mobile)" subtitle="Same API, mobile platform" 2:4,9
+// apps/expo/src/utils/api.tsx
+import { createTRPCReact } from '@trpc/react-query';
+import type { AppRouter } from '@/server';
+
+export const api = createTRPCReact<AppRouter>();
+
+// Use in mobile components
+function MobileUserList() {
+  const { data: users } = api.user.getUsers.useQuery();
+  
+  return (
+    <View>
+      {users?.map(user => (
+        <Text key={user.id}>{user.name}</Text>
+      ))}
+    </View>
+  );
+}
+```
+
+```ts title="React Router Client" subtitle="Same API, web platform" 2:4,9
+// apps/admin/app/utils/api.ts
+import { createTRPCReact } from '@trpc/react-query';
+import type { AppRouter } from '@/server';
+
+export const api = createTRPCReact<AppRouter>();
+
+// Use in web components
+function WebUserList() {
+  const { data: users } = api.user.getUsers.useQuery();
+  
+  return (
+    <div>
+      {users?.map(user => (
+        <div key={user.id}>{user.name}</div>
+      ))}
+    </div>
+  );
+}
+```
+
+```ts title="React Router Server" subtitle="Same API, server-side" 2,6
+// apps/admin/app/routes/users.tsx
+import { createCaller } from '@/server';
+
+export async function loader({ context }: Route.LoaderArgs) {
+  // Call tRPC on the server
+  const users = await context.trpc.user.getUsers();
+  
+  return { users };
+}
+
+export default function UsersPage() {
+  const { users } = useLoaderData<typeof loader>();
+  
+  return (
+    <div>
+      {users.map(user => (
+        <div key={user.id}>{user.name}</div>
+      ))}
+    </div>
+  );
+}
+```
+
+</Step>
+
+</CodeSurferColumns>
+
+---
+
+## The Power of Monorepos + tRPC ✨
+
+- **One source of truth** - Define API once in `packages/server`
+- **Type-safe everywhere** - Mobile, web client, and server
+- **Shared logic** - Authentication, validation, business rules
+- **No code duplication** - Same procedures, different contexts
+
+---
+
+# Demo? 🤔
+
+
+

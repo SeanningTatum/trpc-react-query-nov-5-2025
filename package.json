@@ -2,13 +2,14 @@
   "private": true,
   "version": "1.0.0",
   "scripts": {
-    "start": "mdx-deck deck.mdx",
-    "build": "mdx-deck build deck.mdx",
+    "start": "NODE_OPTIONS=--openssl-legacy-provider mdx-deck deck.mdx",
+    "build": "NODE_OPTIONS=--openssl-legacy-provider mdx-deck build deck.mdx",
     "test": "echo \"there are no tests\""
   },
   "devDependencies": {
+    "@code-surfer/themes": "^3.1.1",
     "code-surfer": "3.1.0",
     "mdx-deck": "3.0.13"
   },
-  "name": "my-deck"
+  "name": "trpc-react-query-nov-5-2025"
 }
